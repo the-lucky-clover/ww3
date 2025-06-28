@@ -1,0 +1,1229 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cold War: Global Brinkmanship</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=Roboto+Mono:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://d3js.org/topojson.v3.min.js"></script>
+  <script src="https://d3js.org/d3-hexbin.v0.2.min.js"></script>
+  <script src="factions.js"></script>
+  <script src="world-data.js"></script>
+  <script src="military-data.js"></script>
+  <script src="events.js"></script>
+  <script src="game.js"></script>
+</head>
+<body>
+  <div class="loading-screen">
+    <div class="loading-content">
+      <h1>COLD WAR: GLOBAL BRINKMANSHIP</h1>
+      <div class="loading-bar">
+        <div class="loading-progress"></div>
+      </div>
+      <p class="loading-text">INITIALIZING WOPR SIMULATION...</p>
+    </div>
+  </div>
+
+  <div class="crt-overlay"></div>
+
+  <div class="defcon-indicator">
+    <div class="defcon-label">DEFCON</div>
+    <div class="defcon-level">5</div>
+  </div>
+
+  <div class="news-ticker">
+    <span id="ticker-content"></span>
+  </div>
+
+  <div class="game-date">
+    <span id="game-day">1</span> / <span id="game-month">JAN</span> / <span id="game-year">1947</span>
+  </div>
+
+  <div class="controls">
+    <button class="control-btn map-toggle political-view" onclick="toggleMapView()" title="Switch Map View">
+      <i class="fas fa-globe"></i>
+    </button>
+    <button class="control-btn diplomacy-btn" onclick="toggleDiplomacyPanel()" title="Diplomacy">
+      <i class="fas fa-handshake"></i>
+    </button>
+    <button class="control-btn intelligence-btn" onclick="toggleIntelligencePanel()" title="Intelligence">
+      <i class="fas fa-user-secret"></i>
+    </button>
+    <button class="control-btn military-btn" onclick="toggleMilitaryPanel()" title="Military">
+      <i class="fas fa-fighter-jet"></i>
+    </button>
+    <button class="control-btn research-btn" onclick="toggleResearchPanel()" title="Research">
+      <i class="fas fa-atom"></i>
+    </button>
+    <button class="control-btn economy-btn" onclick="toggleEconomyPanel()" title="Economy">
+      <i class="fas fa-chart-line"></i>
+    </button>
+    <button class="control-btn settings-btn" onclick="toggleSettings()" title="Settings">
+      <i class="fas fa-cog"></i>
+    </button>
+  </div>
+
+  <div class="world-tension">
+    <div class="tension-label">WORLD TENSION</div>
+    <div class="tension-meter">
+      <div class="tension-progress"></div>
+    </div>
+    <div class="tension-value">32%</div>
+  </div>
+
+  <div class="map-container" style="display: block; opacity: 1;">
+    <svg id="world-map-svg" class="world-map">
+    </svg>
+    <div id="tooltip" class="tooltip"></div>
+  </div>
+
+  <div class="action-points">
+    <div class="ap-label">ACTION POINTS</div>
+    <div class="ap-value">10/10</div>
+  </div>
+
+  <div class="main-panel">
+    <div class="panel-header">
+      <h2 id="panel-title">COMMAND CENTER</h2>
+      <button class="close-panel" onclick="closeMainPanel()">×</button>
+    </div>
+    <div class="panel-content" id="panel-content">
+      <div class="command-center">
+        <h3>WELCOME, COMMANDER</h3>
+        <p>Cold War: Global Brinkmanship - <span id="current-date-display"></span></p>
+        <p>Choose your faction to begin:</p>
+        <div class="faction-selection">
+          <div class="faction" onclick="selectFaction('usa')">
+            <img src="https://flagcdn.com/w80/us.png" alt="USA" width="80" height="60">
+            <span>United States</span>
+          </div>
+          <div class="faction" onclick="selectFaction('ussr')">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Flag_of_the_Soviet_Union.svg/80px-Flag_of_the_Soviet_Union.svg.png" alt="USSR" width="80" height="60">
+            <span>Soviet Union</span>
+          </div>
+          <div class="faction" onclick="selectFaction('china')">
+            <img src="https://flagcdn.com/w80/cn.png" alt="China" width="80" height="60">
+            <span>China</span>
+          </div>
+          <div class="faction" onclick="selectFaction('iran')">
+            <img src="https://flagcdn.com/w80/ir.png" alt="Iran" width="80" height="60">
+            <span>Iran</span>
+          </div>
+          <div class="faction" onclick="selectFaction('nkorea')">
+            <img src="https://flagcdn.com/w80/kp.png" alt="North Korea" width="80" height="60">
+            <span>North Korea</span>
+          </div>
+        </div>
+        <div class="game-options">
+          <button onclick="startHistoricalCampaign()">Historical Campaign</button>
+          <button onclick="startSandboxMode()">Sandbox Mode</button>
+          <button onclick="startMultiplayerGame()">Multiplayer</button>
+          <div class="save-load-options" style="margin-top: 15px;">
+            <button onclick="saveGame()">Save Game</button>
+            <button onclick="document.getElementById('load-game-file').click()">Load Game</button>
+            <input type="file" id="load-game-file" style="display:none;" accept=".json" onchange="if(this.files.length)loadGame(this.files[0])">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="crisis-alert" id="crisis-alert">
+    <div class="alert-header">
+      <h3 id="crisis-title">CRISIS ALERT</h3>
+    </div>
+    <div class="alert-content" id="crisis-content">
+      <p>Crisis details will appear here.</p>
+    </div>
+    <div class="alert-actions">
+      <button onclick="handleCrisisResponse('diplomatic')">Diplomatic Response</button>
+      <button onclick="handleCrisisResponse('military')">Military Response</button>
+      <button onclick="closeAlert()">Defer Decision</button>
+    </div>
+  </div>
+
+  <div class="diplomacy-panel panel">
+    <h3>DIPLOMATIC RELATIONS</h3>
+    <div class="relations-list" id="relations-list">
+      <!-- Relations will be populated here -->
+    </div>
+  </div>
+
+  <div class="intelligence-panel panel">
+    <h3>INTELLIGENCE OPERATIONS</h3>
+    <div class="operations-list" id="operations-list">
+      <!-- Intelligence operations will be populated here -->
+    </div>
+  </div>
+
+  <div class="military-panel panel">
+    <h3>MILITARY COMMAND</h3>
+    <div class="units-list" id="units-list">
+      <!-- Military units will be populated here -->
+    </div>
+  </div>
+
+  <div class="research-panel panel">
+    <h3>RESEARCH & DEVELOPMENT</h3>
+    <div class="tech-tree" id="tech-tree">
+      <!-- Tech tree will be populated here -->
+    </div>
+  </div>
+
+  <div class="economy-panel panel">
+    <h3>ECONOMIC MANAGEMENT</h3>
+    <div class="resources" id="resources">
+      <!-- Resources will be populated here -->
+    </div>
+  </div>
+
+  <div class="settings-panel panel">
+    <h3>SETTINGS</h3>
+    <div class="setting-item">
+      <label for="volume-slider">Sound Volume</label>
+      <input type="range" id="volume-slider" min="0" max="100" value="50" onchange="updateVolume()">
+    </div>
+    <div class="setting-item">
+      <label for="music-toggle">Music</label>
+      <input type="checkbox" id="music-toggle" checked onchange="toggleMusic()">
+    </div>
+    <div class="setting-item">
+      <label for="effects-toggle">Sound Effects</label>
+      <input type="checkbox" id="effects-toggle" checked onchange="toggleSoundEffects()">
+    </div>
+    <div class="setting-item">
+      <label for="crt-effect-toggle">CRT Effect</label>
+      <input type="checkbox" id="crt-effect-toggle" checked onchange="toggleCRTEffect()">
+    </div>
+    <button class="setting-button" onclick="saveGame()">Save Game</button>
+    <button class="setting-button" onclick="loadGame()">Load Game</button>
+    <button class="setting-button" onclick="quitGame()">Quit to Menu</button>
+  </div>
+
+  <div class="nuclear-panel" id="nuclear-panel">
+    <div class="panel-header">
+      <h3>NUCLEAR COMMAND</h3>
+      <button class="close-panel" onclick="closeNuclearPanel()">×</button>
+    </div>
+    <div class="nuclear-content">
+      <div class="nuclear-warning">
+        ⚠️ WARNING: NUCLEAR LAUNCH AUTHORIZATION REQUIRED ⚠️
+      </div>
+      
+      <div class="launch-map-container">
+        <div id="launch-map">
+          <!-- Small map showing trajectory will be inserted here -->
+        </div>
+      </div>
+      
+      <div class="launch-details">
+        <div class="launch-site">
+          <span>Launch Site:</span>
+          <span id="nuclear-launch-site">North Dakota ICBM Complex</span>
+        </div>
+        <div class="launch-vector">
+          <span>Vector:</span>
+          <span id="nuclear-launch-vector">ICBM Trajectory</span>
+        </div>
+        <div class="target-country">
+          <span>Target Country:</span>
+          <select id="nuclear-target-country" onchange="updateNuclearTarget()">
+            <option value="">-- Select Country --</option>
+          </select>
+        </div>
+        <div class="target-city">
+          <span>Target City:</span>
+          <select id="nuclear-target-select" onchange="updateTrajectory()">
+            <option value="">-- Select Target --</option>
+          </select>
+        </div>
+        <div class="payload-info">
+          <span>Payload:</span>
+          <span id="nuclear-payload-info">Multiple Warhead (5.0 MT)</span>
+        </div>
+        <div class="time-to-target">
+          <span>Est. Time to Target:</span>
+          <span id="nuclear-time-to-target">28 minutes</span>
+        </div>
+      </div>
+      
+      <div class="nuclear-authorization">
+        <input type="text" id="nuclear-auth-code" placeholder="AUTHORIZATION CODE" maxlength="12" value="TOPSECRET4321">
+        <button id="nuclear-confirm-btn" onclick="confirmNuclearLaunch()">LAUNCH</button>
+      </div>
+      
+      <div class="nuclear-consequences">
+        <h4>PROJECTED CONSEQUENCES:</h4>
+        <ul>
+          <li>Estimated Casualties: <span id="casualty-estimate">12,500,000</span></li>
+          <li>Global Tension Increase: <span id="tension-estimate">+45%</span></li>
+          <li>Radiation Fallout: <span id="fallout-estimate">Severe</span></li>
+          <li>Diplomatic Impact: <span id="diplomatic-estimate">Catastrophic</span></li>
+          <li>Retaliation Risk: <span style="color: #FF0000">EXTREME</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="turn-controls">
+    <button id="declare-war-btn" class="turn-btn war-btn" onclick="showWarDeclaration()">Declare War</button>
+    <button id="nuclear-strike-btn" class="turn-btn nuclear-btn" onclick="showNuclearPanel()">Nuclear Options</button>
+    <button id="next-turn-btn" class="turn-btn" onclick="nextTurn()">End Turn</button>
+  </div>
+
+  <div id="turn-timer" class="turn-timer">05:00</div>
+
+  <div class="newspaper-popup" id="newspaper">
+    <div class="newspaper-header">
+      <h1 class="newspaper-title">WORLD MONITOR</h1>
+      <h2 id="newspaper-headline">HEADLINE GOES HERE</h2>
+      <div class="newspaper-date" id="newspaper-date">Date: JAN 1, 1947</div>
+      <button class="newspaper-close" onclick="closeNewspaper()">×</button>
+    </div>
+    <div class="newspaper-content" id="newspaper-content">
+      <!-- Newspaper content will go here -->
+    </div>
+  </div>
+
+  <div class="red-phone-panel" id="red-phone-panel">
+    <div class="panel-header">
+      <h3>RED PHONE - DIRECT COMMUNICATION</h3>
+      <button class="close-panel" onclick="closeRedPhone()">×</button>
+    </div>
+    <div class="red-phone-content">
+      <div class="message-history" id="message-history">
+        <!-- Message history will appear here -->
+      </div>
+      <div class="message-input">
+        <select id="message-template">
+          <option value="">-- Select Message Template --</option>
+          <option value="peace">Propose Peace Negotiations</option>
+          <option value="warning">Issue Warning</option>
+          <option value="trade">Propose Trade Agreement</option>
+          <option value="demand">Make Demand</option>
+          <option value="custom">Custom Message</option>
+        </select>
+        <textarea id="red-phone-message" placeholder="Enter your message..."></textarea>
+        <button onclick="sendRedPhoneMessage()">Send Message</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="alert-sound" src="/newsound.mp3" preload="auto"></audio>
+  <audio id="select-sound" src="/selectg2.wav" preload="auto"></audio>
+  <audio id="nuclear-alert" src="/newsound.wav" preload="auto"></audio>
+
+  <script>
+    // Sound and basic initialization
+    let alertVolume = 0.5;
+    
+    function updateVolume() {
+      const volumeSlider = document.getElementById('volume-slider');
+      alertVolume = volumeSlider.value / 100;
+    }
+    
+    // Show loading screen, then fade out after delay
+    document.addEventListener('DOMContentLoaded', function() {
+      const loadingScreen = document.querySelector('.loading-screen');
+      const loadingProgress = document.querySelector('.loading-progress');
+      const loadingText = document.querySelector('.loading-text');
+      
+      const messages = [
+        "INITIALIZING WOPR SIMULATION...",
+        "LOADING GEOPOLITICAL DATA...",
+        "CALCULATING NUCLEAR STRIKE SCENARIOS...",
+        "ESTABLISHING DIPLOMATIC CHANNELS...",
+        "CALIBRATING MILITARY UNITS...",
+        "SYSTEM READY"
+      ];
+      
+      let messageIndex = 0;
+      let progress = 0;
+      
+      const progressInterval = setInterval(() => {
+        progress += 5;
+        loadingProgress.style.width = `${progress}%`;
+        
+        if (progress % 20 === 0 && messageIndex < messages.length - 1) {
+          loadingText.textContent = messages[++messageIndex];
+        }
+        
+        if (progress >= 100) {
+          clearInterval(progressInterval);
+          loadingText.textContent = messages[messages.length - 1];
+          
+          setTimeout(() => {
+            loadingScreen.style.opacity = 0;
+            setTimeout(() => {
+              loadingScreen.style.display = 'none';
+              initializeGame();
+              startCRTEffect();
+              
+              // Make the map visible by ensuring container is displayed properly
+              document.querySelector('.map-container').style.display = 'block';
+              document.querySelector('.map-container').style.opacity = '1';
+            }, 1000);
+          }, 1000);
+        }
+      }, 200);
+      
+      const today = new Date();
+      const dateDisplay = document.getElementById('current-date-display');
+      if (dateDisplay) {
+        const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+        dateDisplay.textContent = `${MONTHS[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
+      }
+    });
+    
+    function startCRTEffect() {
+      const overlay = document.querySelector('.crt-overlay');
+      overlay.classList.add('active');
+    }
+    
+    function toggleCRTEffect() {
+      const overlay = document.querySelector('.crt-overlay');
+      const toggle = document.getElementById('crt-effect-toggle');
+      
+      if (toggle.checked) {
+        overlay.classList.add('active');
+      } else {
+        overlay.classList.remove('active');
+      }
+    }
+    
+    // Initialize news ticker
+    function initializeNewsTicker() {
+      const tickerContent = document.getElementById('ticker-content');
+      const newsItems = [
+        "TRUMAN DOCTRINE ESTABLISHES POLICY OF CONTAINMENT AGAINST SOVIET EXPANSION",
+        "MARSHALL PLAN TO REBUILD EUROPE ANNOUNCED BY SECRETARY OF STATE",
+        "BERLIN BLOCKADE CRISIS ESCALATES AS SOVIETS CUT ACCESS TO ALLIED SECTORS",
+        "NATO FORMED AS COLLECTIVE DEFENSE AGAINST COMMUNIST THREATS",
+        "MCCARTHYISM RISES AMID FEARS OF COMMUNIST INFILTRATION"
+      ];
+      
+      let currentNewsIndex = 0;
+      
+      function updateTicker() {
+        // Don't replace content, just add if nothing is there
+        if (!tickerContent.textContent) {
+          tickerContent.textContent = newsItems[currentNewsIndex];
+        }
+        currentNewsIndex = (currentNewsIndex + 1) % newsItems.length;
+      }
+      
+      updateTicker();
+      setInterval(updateTicker, 10000);
+    }
+    
+    // Panel visibility functions
+    function closeMainPanel() {
+      document.querySelector('.main-panel').style.display = 'none';
+    }
+    
+    function showMainPanel(title, content) {
+      const panel = document.querySelector('.main-panel');
+      document.getElementById('panel-title').textContent = title;
+      document.getElementById('panel-content').innerHTML = content;
+      panel.style.display = 'block';
+    }
+    
+    function closeAllPanels() {
+      document.querySelectorAll('.panel').forEach(panel => {
+        panel.style.display = 'none';
+      });
+    }
+    
+    function toggleDiplomacyPanel() {
+      closeAllPanels();
+      document.querySelector('.diplomacy-panel').style.display = 'block';
+    }
+    
+    function toggleIntelligencePanel() {
+      closeAllPanels();
+      document.querySelector('.intelligence-panel').style.display = 'block';
+    }
+    
+    function toggleMilitaryPanel() {
+      closeAllPanels();
+      document.querySelector('.military-panel').style.display = 'block';
+    }
+    
+    function toggleResearchPanel() {
+      closeAllPanels();
+      document.querySelector('.research-panel').style.display = 'block';
+    }
+    
+    function toggleEconomyPanel() {
+      closeAllPanels();
+      document.querySelector('.economy-panel').style.display = 'block';
+    }
+    
+    function toggleSettings() {
+      closeAllPanels();
+      document.querySelector('.settings-panel').style.display = 'block';
+    }
+    
+    function showNuclearPanel() {
+      document.getElementById('nuclear-panel').style.display = 'block';
+    }
+    
+    function closeNuclearPanel() {
+      document.getElementById('nuclear-panel').style.display = 'none';
+    }
+    
+    function selectFaction(faction) {
+      // Clear previous selection
+      document.querySelectorAll('.faction').forEach(element => {
+        element.classList.remove('selected');
+      });
+      
+      // Set new selection
+      const selectedElement = document.querySelector(`.faction[onclick="selectFaction('${faction}')"]`);
+      if (selectedElement) {
+        selectedElement.classList.add('selected');
+        selectedElement.setAttribute('data-faction-id', faction);
+      }
+      
+      // Update game with selected faction info, but don't start yet
+      console.log('Selected faction:', faction);
+      
+      // Enable game mode buttons
+      document.querySelectorAll('.game-options button').forEach(button => {
+        button.removeAttribute('disabled');
+      });
+    }
+    
+    function initializeGameWithFaction(faction) {
+      // Setup game with selected faction
+      closeMainPanel(); // Close the faction selection panel
+      
+      // Change background for map visibility
+      document.querySelector('.map-container').style.zIndex = '10';
+      document.querySelector('.map-container').style.display = 'block';
+      document.querySelector('.map-container').style.opacity = '1'; 
+      document.querySelector('.loading-screen').style.display = 'none';
+      
+      // Initialize the game map if not already done
+      if (d3.select("#world-map-svg").selectAll("*").empty()) {
+        initializeGame();
+      }
+      
+      // Update player
+      let currentPlayer = faction === "usa" ? "United States" : 
+                     faction === "ussr" ? "Soviet Union" : 
+                     faction === "china" ? "China" : 
+                     faction === "iran" ? "Iran" :
+                     faction === "nkorea" ? "North Korea" : "United States";
+                     
+      showBattleAlert(`You are now playing as ${currentPlayer}`);
+      
+      // Start turn timer only now after faction selection
+      startTurnTimer();
+      
+      // Show an initial scenario to get the player started
+      setTimeout(() => {
+        showFirstScenario(currentPlayer);
+      }, 2000);
+    }
+    
+    function startHistoricalCampaign() {
+      // Get the selected faction from existing elements
+      const factionElements = document.querySelectorAll('.faction');
+      let selectedFaction = null;
+      
+      factionElements.forEach(element => {
+        if (element.classList.contains('selected')) {
+          selectedFaction = element.getAttribute('data-faction-id');
+        }
+      });
+      
+      if (!selectedFaction) {
+        showBattleAlert("Please select a faction first!");
+        return;
+      }
+      
+      initializeGameWithFaction(selectedFaction);
+    }
+    
+    function startSandboxMode() {
+      // Get the selected faction
+      const factionElements = document.querySelectorAll('.faction');
+      let selectedFaction = null;
+      
+      factionElements.forEach(element => {
+        if (element.classList.contains('selected')) {
+          selectedFaction = element.getAttribute('data-faction-id');
+        }
+      });
+      
+      if (!selectedFaction) {
+        showBattleAlert("Please select a faction first!");
+        return;
+      }
+      
+      // Set sandbox mode flag
+      window.sandboxMode = true;
+      
+      initializeGameWithFaction(selectedFaction);
+    }
+    
+    function startMultiplayerGame() {
+      showBattleAlert("Multiplayer mode is coming soon!");
+    }
+    
+    function saveGame() {
+      if (typeof window.saveGame === 'function') {
+        window.saveGame();
+      } else {
+        // Fallback if game.js saveGame function isn't available
+        showBattleAlert("Save game functionality is not available");
+      }
+    }
+    
+    function loadGame(file) {
+      if (typeof window.loadGame === 'function') {
+        window.loadGame(file);
+      } else {
+        // Fallback if game.js loadGame function isn't available
+        showBattleAlert("Load game functionality is not available");
+      }
+    }
+    
+    // Add keyboard listener for pause
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'p' || event.key === 'P') {
+        togglePause();
+      }
+    });
+    
+    function togglePause() {
+      gamePaused = !gamePaused;
+      
+      if (gamePaused) {
+        // Create pause overlay if it doesn't exist
+        if (!document.querySelector('.pause-overlay')) {
+          const pauseOverlay = document.createElement('div');
+          pauseOverlay.className = 'pause-overlay';
+          pauseOverlay.style.position = 'fixed';
+          pauseOverlay.style.top = '0';
+          pauseOverlay.style.left = '0';
+          pauseOverlay.style.width = '100%';
+          pauseOverlay.style.height = '100%';
+          pauseOverlay.style.background = 'rgba(0, 0, 0, 0.7)';
+          pauseOverlay.style.zIndex = '10000';
+          pauseOverlay.style.display = 'flex';
+          pauseOverlay.style.justifyContent = 'center';
+          pauseOverlay.style.alignItems = 'center';
+          pauseOverlay.style.flexDirection = 'column';
+          
+          const pauseText = document.createElement('h2');
+          pauseText.textContent = 'GAME PAUSED';
+          pauseText.style.color = 'var(--text-color)';
+          pauseText.style.marginBottom = '20px';
+          
+          const saveButton = document.createElement('button');
+          saveButton.textContent = 'Save Game';
+          saveButton.className = 'setting-button';
+          saveButton.style.margin = '10px';
+          saveButton.onclick = saveGame;
+          
+          const resumeButton = document.createElement('button');
+          resumeButton.textContent = 'Resume Game';
+          resumeButton.className = 'setting-button';
+          resumeButton.style.margin = '10px';
+          resumeButton.onclick = togglePause;
+          
+          const mainMenuButton = document.createElement('button');
+          mainMenuButton.textContent = 'Return to Main Menu';
+          mainMenuButton.className = 'setting-button';
+          mainMenuButton.style.margin = '10px';
+          mainMenuButton.onclick = quitGame;
+          
+          pauseOverlay.appendChild(pauseText);
+          pauseOverlay.appendChild(saveButton);
+          pauseOverlay.appendChild(resumeButton);
+          pauseOverlay.appendChild(mainMenuButton);
+          
+          document.body.appendChild(pauseOverlay);
+        } else {
+          document.querySelector('.pause-overlay').style.display = 'flex';
+        }
+        
+        // Pause the turn timer
+        if (turnTimer) {
+          clearInterval(turnTimer);
+        }
+      } else {
+        // Hide the pause overlay
+        const pauseOverlay = document.querySelector('.pause-overlay');
+        if (pauseOverlay) {
+          pauseOverlay.style.display = 'none';
+        }
+        
+        // Resume turn timer
+        startTurnTimer();
+      }
+    }
+    
+    function quitGame() {
+      // Save game prompt
+      if (confirm('Save game before quitting?')) {
+        saveGame();
+      }
+      
+      // Reset game state
+      gamePaused = false;
+      
+      // Clear timer
+      if (turnTimer) {
+        clearInterval(turnTimer);
+      }
+      
+      // Hide pause overlay
+      const pauseOverlay = document.querySelector('.pause-overlay');
+      if (pauseOverlay) {
+        pauseOverlay.style.display = 'none';
+      }
+      
+      // Hide map
+      document.querySelector('.map-container').style.display = 'none';
+      
+      // Show main menu
+      document.querySelector('.main-panel').style.display = 'block';
+    }
+    
+    function showFirstScenario(playerFaction) {
+      let title, description, choices;
+      
+      if (playerFaction === "United States") {
+        title = "TRUMAN DOCTRINE";
+        description = "The Soviet Union is expanding its influence in Eastern Europe. Greece and Turkey are under pressure from communist insurgencies and need assistance.";
+        choices = [
+          {
+            id: "expand_support",
+            text: "Expand support to all threatened nations to contain Soviet expansion",
+            effect: () => {
+              // Update world tension
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 10}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 10}%`;
+            }
+          },
+          {
+            id: "limited_scope",
+            text: "Keep support limited to Greece and Turkey to avoid antagonizing the USSR",
+            effect: () => {
+              // Update world tension moderately
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 5}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 5}%`;
+            }
+          },
+          {
+            id: "diplomacy",
+            text: "Attempt diplomatic resolution with the Soviet Union first",
+            effect: () => {
+              // Update world tension slightly
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 2}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 2}%`;
+            }
+          }
+        ];
+      } else if (playerFaction === "Soviet Union") {
+        title = "EASTERN EUROPE POLICY";
+        description = "The United States is implementing the Truman Doctrine to counter Soviet influence. You must decide how to secure your position in Eastern Europe.";
+        choices = [
+          {
+            id: "puppet_governments",
+            text: "Install loyal communist governments across Eastern Europe",
+            effect: () => {
+              // Update world tension
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 15}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 15}%`;
+            }
+          },
+          {
+            id: "counter_propaganda",
+            text: "Launch counter-propaganda campaign against US influence",
+            effect: () => {
+              // Update world tension moderately
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 7}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 7}%`;
+            }
+          },
+          {
+            id: "gradual_approach",
+            text: "Take a more gradual approach to avoid alarming Western powers",
+            effect: () => {
+              // Update world tension slightly
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 3}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 3}%`;
+            }
+          }
+        ];
+      } else if (playerFaction === "China") {
+        title = "COMMUNIST REVOLUTION";
+        description = "The Chinese Communist Revolution is nearing its conclusion. As the communist forces gain ground, you must decide how to consolidate power.";
+        choices = [
+          {
+            id: "alliance_ussr",
+            text: "Form a strong alliance with the Soviet Union",
+            effect: () => {
+              // Update world tension
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 10}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 10}%`;
+            }
+          },
+          {
+            id: "independence",
+            text: "Maintain independence from both superpowers",
+            effect: () => {
+              // Update world tension moderately
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 5}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 5}%`;
+            }
+          },
+          {
+            id: "industrial_focus",
+            text: "Focus on internal industrial development before expanding influence",
+            effect: () => {
+              // Update world tension slightly
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 3}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 3}%`;
+            }
+          }
+        ];
+      } else if (playerFaction === "Iran") {
+        title = "IRANIAN INDEPENDENCE";
+        description = "With growing pressure from both the United States and Soviet Union, Iran must navigate a complex geopolitical landscape to maintain independence.";
+        choices = [
+          {
+            id: "align_west",
+            text: "Strengthen ties with Western powers",
+            effect: () => {
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 8}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 8}%`;
+            }
+          },
+          {
+            id: "align_east",
+            text: "Develop relations with the Soviet bloc",
+            effect: () => {
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 10}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 10}%`;
+            }
+          },
+          {
+            id: "neutral",
+            text: "Maintain strict neutrality and focus on domestic development",
+            effect: () => {
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 5}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 5}%`;
+            }
+          }
+        ];
+      } else if (playerFaction === "North Korea") {
+        title = "KOREAN PENINSULA STRATEGY";
+        description = "With Soviet backing, North Korea must decide its approach toward the South and the US-led forces stationed there.";
+        choices = [
+          {
+            id: "military_buildup",
+            text: "Build military strength for possible reunification",
+            effect: () => {
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 15}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 15}%`;
+            }
+          },
+          {
+            id: "diplomatic_pressure",
+            text: "Apply diplomatic pressure for peaceful reunification",
+            effect: () => {
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 7}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 7}%`;
+            }
+          },
+          {
+            id: "internal_focus",
+            text: "Focus on internal development and regime security",
+            effect: () => {
+              let tension = parseInt(document.querySelector('.tension-value').textContent);
+              document.querySelector('.tension-value').textContent = `${tension + 3}%`;
+              document.querySelector('.tension-progress').style.width = `${tension + 3}%`;
+            }
+          }
+        ];
+      } else {
+        // Default scenario for other factions
+        title = "GLOBAL STRATEGY";
+        description = "As the Cold War intensifies, you must determine your nation's position in the global order.";
+        choices = [
+          // ... existing default choices ...
+        ];
+      }
+      
+      showScenario(title, description, choices);
+    }
+    
+    function triggerRandomEvent() {
+      const events = [
+        { 
+          title: "BORDER SKIRMISH", 
+          content: "Military units have exchanged fire at the East German border.", 
+          choices: [
+            { id: "diplomatic", text: "Respond with diplomatic protest", effect: () => showBattleAlert("Diplomatic note sent") },
+            { id: "military", text: "Increase military presence in the area", effect: () => showBattleAlert("Military reinforcements deployed") },
+            { id: "deescalate", text: "De-escalate by pulling back troops", effect: () => showBattleAlert("Troops withdrawn from border") }
+          ]
+        },
+        { 
+          title: "SPY NETWORK EXPOSED", 
+          content: "A network of spies has been uncovered operating in Western Europe.", 
+          choices: [
+            { id: "deny", text: "Deny all involvement", effect: () => showBattleAlert("Official denial issued") },
+            { id: "counteraccuse", text: "Counter-accuse with evidence of enemy spying", effect: () => showBattleAlert("Counter-accusations made") },
+            { id: "silence", text: "Maintain silence on the matter", effect: () => showBattleAlert("No official response given") }
+          ]
+        },
+        { 
+          title: "MILITARY COUP", 
+          content: "A military coup has overthrown the government in a South American nation.", 
+          choices: [
+            { id: "recognize", text: "Recognize the new government", effect: () => showBattleAlert("New government recognized") },
+            { id: "condemn", text: "Condemn the coup", effect: () => showBattleAlert("Official condemnation issued") },
+            { id: "aid", text: "Offer economic aid to influence the new regime", effect: () => showBattleAlert("Economic aid package proposed") }
+          ]
+        },
+        { 
+          title: "DIPLOMATIC INCIDENT", 
+          content: "An embarrassing diplomatic incident has strained relations between major powers.", 
+          choices: [
+            { id: "apologize", text: "Issue formal apology", effect: () => showBattleAlert("Formal apology issued") },
+            { id: "dismiss", text: "Dismiss the incident as insignificant", effect: () => showBattleAlert("Incident dismissed as minor") },
+            { id: "blame", text: "Blame subordinates and remove them from positions", effect: () => showBattleAlert("Officials removed from positions") }
+          ]
+        },
+        { 
+          title: "NUCLEAR TEST", 
+          content: "A nation has conducted an underground nuclear test, raising international tensions.", 
+          choices: [
+            { id: "condemn", text: "Condemn the test in the strongest terms", effect: () => showBattleAlert("Official condemnation issued") },
+            { id: "sanctions", text: "Propose UN sanctions", effect: () => showBattleAlert("UN sanctions proposed") },
+            { id: "test", text: "Conduct your own test as a show of strength", effect: () => showBattleAlert("Nuclear test scheduled") }
+          ]
+        }
+      ];
+      
+      const event = events[Math.floor(Math.random() * events.length)];
+      
+      showScenario(event.title, event.content, event.choices);
+      
+      // Play alert sound
+      const alertSound = document.getElementById('alert-sound');
+      alertSound.volume = alertVolume;
+      alertSound.play().catch(e => console.log('Audio play failed:', e));
+    }
+    
+    function handleCrisisResponse(responseType) {
+      console.log('Crisis response:', responseType);
+      document.getElementById('crisis-alert').style.display = 'none';
+      
+      // Update world tension based on response
+      const tensionEl = document.querySelector('.tension-value');
+      let tension = parseInt(tensionEl.textContent);
+      
+      if (responseType === 'military') {
+        tension += 5;
+      } else {
+        tension += 2;
+      }
+      
+      tensionEl.textContent = `${tension}%`;
+      document.querySelector('.tension-progress').style.width = `${tension}%`;
+      
+      // Update DEFCON if tension gets high enough
+      if (tension > 50) {
+        document.querySelector('.defcon-level').textContent = "4";
+      }
+      if (tension > 75) {
+        document.querySelector('.defcon-level').textContent = "3";
+      }
+      if (tension > 90) {
+        document.querySelector('.defcon-level').textContent = "2";
+      }
+    }
+    
+    function closeAlert() {
+      document.getElementById('crisis-alert').style.display = 'none';
+    }
+    
+    function showWarDeclaration() {
+      showMainPanel("WAR DECLARATION", `
+        <div class="war-declaration">
+          <h3>DECLARE WAR</h3>
+          <div class="target-selection">
+            <label>Select Target Nation:</label>
+            <select id="war-target">
+              <option value="">-- Select Target --</option>
+              <option value="ussr">Soviet Union</option>
+              <option value="china">China</option>
+              <option value="cuba">Cuba</option>
+              <option value="vietnam">Vietnam</option>
+              <option value="korea">North Korea</option>
+            </select>
+          </div>
+          <div class="war-options">
+            <h4>War Options:</h4>
+            <label><input type="checkbox" id="war-option-full"> Full Scale Invasion</label>
+            <label><input type="checkbox" id="war-option-limited"> Limited Engagement</label>
+            <label><input type="checkbox" id="war-option-proxy"> Proxy War</label>
+            <label><input type="checkbox" id="war-option-cyber"> Cyber Operations</label>
+          </div>
+          <div class="war-consequences">
+            <h4>Projected Consequences:</h4>
+            <ul>
+              <li>International Relations: <span class="negative">Severely Damaged</span></li>
+              <li>Economic Impact: <span class="negative">-15% GDP</span></li>
+              <li>Military Readiness: <span class="negative">-20% for 3 turns</span></li>
+              <li>World Tension: <span class="negative">+35%</span></li>
+              <li>Nuclear Risk: <span class="negative">High</span></li>
+            </ul>
+          </div>
+          <div class="war-buttons">
+            <button onclick="declareWar()">CONFIRM WAR DECLARATION</button>
+            <button onclick="closeMainPanel()">CANCEL</button>
+          </div>
+        </div>
+      `);
+    }
+    
+    function declareWar() {
+      const target = document.getElementById('war-target').value;
+      
+      if (!target) {
+        alert("You must select a target nation.");
+        return;
+      }
+      
+      console.log('Declaring war on:', target);
+      closeMainPanel();
+      
+      // Update world tension
+      const tensionEl = document.querySelector('.tension-value');
+      let tension = parseInt(tensionEl.textContent);
+      tension += 35;
+      tensionEl.textContent = `${tension}%`;
+      document.querySelector('.tension-progress').style.width = `${tension}%`;
+      
+      // Update DEFCON
+      document.querySelector('.defcon-level').textContent = "2";
+      
+      // Show newspaper
+      const targetNames = {
+        'ussr': 'Soviet Union',
+        'china': 'China',
+        'cuba': 'Cuba',
+        'vietnam': 'Vietnam',
+        'korea': 'North Korea'
+      };
+      
+      document.getElementById('newspaper-headline').textContent = `WAR DECLARED AGAINST ${targetNames[target].toUpperCase()}`;
+      document.getElementById('newspaper-date').textContent = `Date: ${document.getElementById('game-month').textContent} ${document.getElementById('game-day').textContent}, ${document.getElementById('game-year').textContent}`;
+      document.getElementById('newspaper-content').innerHTML = `
+        <p class="lead-paragraph">In a shocking development, the United States has formally declared war against ${targetNames[target]}. The announcement came after months of deteriorating relations and failed diplomatic initiatives.</p>
+        
+        <p>Military forces are already mobilizing, and allies on both sides are preparing for what could become a prolonged conflict. Intelligence sources report that ${targetNames[target]} had been anticipating this move and has placed its forces on high alert.</p>
+        
+        <p>World leaders who remain in communication have condemned the nuclear strike, with many calling for immediate cessation of hostilities and humanitarian aid to affected regions.</p>
+        
+        <p>Market reactions have been severe, with stock exchanges worldwide reporting significant losses. Defense contractors, however, are seeing unprecedented gains as military spending is expected to increase dramatically.</p>
+        
+        <p class="quote">"This decision was not made lightly, but all diplomatic options have been exhausted," stated a government spokesperson during the announcement. "We remain committed to achieving our strategic objectives and restoring peace as quickly as possible."</p>
+        
+        <p>Military analysts suggest that the conflict could potentially draw in additional nations through mutual defense treaties and alliance obligations. The risk of escalation to nuclear confrontation remains a significant concern.</p>
+      `;
+      
+      document.getElementById('newspaper').style.display = 'block';
+      
+      // Play alert sound
+      const alertSound = document.getElementById('nuclear-alert');
+      alertSound.volume = alertVolume;
+      alertSound.play().catch(e => console.log('Audio play failed:', e));
+    }
+    
+    function closeNewspaper() {
+      document.getElementById('newspaper').style.display = 'none';
+    }
+    
+    function confirmNuclearLaunch() {
+      const target = document.getElementById('nuclear-target-select').value;
+      const type = document.getElementById('nuclear-type-select').value;
+      const yield = document.getElementById('nuclear-yield-select').value;
+      const code = document.getElementById('nuclear-auth-code').value;
+      
+      if (!target || !code || code.length < 5) {
+        alert("Please select a target and enter a valid authorization code.");
+        return;
+      }
+      
+      closeNuclearPanel();
+      
+      // Set DEFCON to 1
+      document.querySelector('.defcon-level').textContent = "1";
+      
+      // Update world tension to maximum
+      document.querySelector('.tension-value').textContent = "100%";
+      document.querySelector('.tension-progress').style.width = "100%";
+      
+      // Show nuclear launch effects
+      const mapContainer = document.querySelector('.map-container');
+      const flash = document.createElement('div');
+      flash.className = 'nuclear-flash';
+      mapContainer.appendChild(flash);
+      
+      setTimeout(() => {
+        flash.style.opacity = 1;
+        
+        setTimeout(() => {
+          flash.style.opacity = 0;
+          
+          setTimeout(() => {
+            mapContainer.removeChild(flash);
+            
+            // Show newspaper with nuclear headlines
+            document.getElementById('newspaper-headline').textContent = "NUCLEAR WEAPONS DEPLOYED - GLOBAL CATASTROPHE";
+            document.getElementById('newspaper-date').textContent = `Date: ${document.getElementById('game-month').textContent} ${document.getElementById('game-day').textContent}, ${document.getElementById('game-year').textContent}`;
+            document.getElementById('newspaper-content').innerHTML = `
+              <p class="lead-paragraph nuclear-headline">In an unprecedented escalation of global conflict, nuclear weapons have been deployed against enemy targets. Initial reports indicate massive casualties and destruction.</p>
+              
+              <p>Radiation levels are rising across multiple regions, and global communications are severely disrupted. Military command structures in affected areas have been decimated.</p>
+              
+              <p>World leaders who remain in communication have condemned the nuclear strike, with many calling for immediate cessation of hostilities and humanitarian aid to affected regions.</p>
+              
+              <p>Civil defense protocols have been activated worldwide as nations prepare for potential additional strikes. Mass evacuations from major cities are underway in several countries.</p>
+              
+              <p class="quote">"We stand at the precipice of total annihilation," warned the UN Secretary General in an emergency broadcast. "All nations must immediately stand down nuclear forces and work toward de-escalation."</p>
+              
+              <p>The long-term environmental and humanitarian consequences of this action cannot yet be fully assessed, but experts warn of nuclear winter scenarios and catastrophic disruption to global food supplies and ecosystems.</p>
+              
+              <p>This is the first use of nuclear weapons in conflict since 1945.</p>
+            `;
+            
+            document.getElementById('newspaper').style.display = 'block';
+            
+            // Play alert sound
+            const alertSound = document.getElementById('nuclear-alert');
+            alertSound.volume = alertVolume;
+            alertSound.play().catch(e => console.log('Audio play failed:', e));
+          }, 500);
+        }, 3000);
+      }, 100);
+    }
+    
+    function showScenario(title, description, choices) {
+      const panel = document.querySelector('.main-panel');
+      document.getElementById('panel-title').textContent = title;
+      
+      let choicesHTML = '';
+      choices.forEach((choice, index) => {
+        choicesHTML += `<button class="choice-btn" onclick="handleScenarioChoice(${index})">
+          <span class="choice-num">${index + 1}</span> ${choice.text}
+        </button>`;
+      });
+      
+      document.getElementById('panel-content').innerHTML = `
+        <div class="scenario-content">
+          <p>${description}</p>
+          <div class="scenario-choices">
+            ${choicesHTML}
+          </div>
+          <div class="key-help">
+            Press number keys 1-${choices.length} to select a choice
+          </div>
+        </div>
+      `;
+      
+      // Store choices for later use
+      window.currentScenarioChoices = choices;
+      
+      panel.style.display = 'block';
+      
+      // Add keyboard listener for number keys
+      document.addEventListener('keydown', handleScenarioKeyPress);
+    }
+    
+    function handleScenarioKeyPress(event) {
+      if (!window.currentScenarioChoices) return;
+      
+      const keyNum = parseInt(event.key);
+      if (keyNum >= 1 && keyNum <= window.currentScenarioChoices.length) {
+        handleScenarioChoice(keyNum - 1);
+      }
+    }
+    
+    function handleScenarioChoice(index) {
+      if (!window.currentScenarioChoices) return;
+      
+      const choice = window.currentScenarioChoices[index];
+      if (choice && choice.effect) {
+        choice.effect();
+      }
+      
+      document.removeEventListener('keydown', handleScenarioKeyPress);
+      window.currentScenarioChoices = null;
+      closeMainPanel();
+      
+      // Advance time when a choice is made
+      if (typeof advanceGameDate === 'function') {
+        advanceGameDate();
+      }
+      
+      // Trigger a random event after a delay
+      setTimeout(triggerRandomEvent, 10000);
+    }
+  </script>
+  
+  <style>
+    .faction {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      padding: 10px;
+      border: 1px solid transparent;
+      transition: all 0.3s ease;
+    }
+    
+    .faction:hover, .faction.selected {
+      border-color: var(--text-color);
+      background: rgba(0, 255, 0, 0.1);
+    }
+    
+    .faction img {
+      width: 80px;
+      height: 60px;
+      object-fit: contain;
+      margin-bottom: 10px;
+    }
+    
+    .game-options button[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</body>
+</html>

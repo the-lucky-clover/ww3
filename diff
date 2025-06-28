@@ -1,0 +1,15 @@
+--- index.html
++++ index.html
+@@ -10,12 +10,12 @@
+   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+   <link href="https://fonts.googleapis.com/css2?family=VT323&family=Roboto+Mono:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+   <link rel="stylesheet" href="style.css">
++  <script src="game.js"></script>
+   <script src="https://d3js.org/d3.v7.min.js"></script>
+   <script src="https://d3js.org/topojson.v3.min.js"></script>
+   <script src="https://d3js.org/d3-hexbin.v0.2.min.js"></script>
+   <script src="factions.js"></script>
+   <script src="world-data.js"></script>
+-  <script src="military-data.js"></script>
+   <script src="events.js"></script>
+   <script src="game.js"></script>
