@@ -361,13 +361,14 @@ body {
   width: 90%;
   max-width: 800px;
   max-height: 80vh;
-  background: var(--panel-bg);
+  background: rgba(0, 0, 0, 0.95);
   color: var(--text-color); /* Changed from var(--crt-green) */
   border: 1px solid var(--border-color);
   z-index: 2000;
   overflow-y: auto;
   border-radius: 12px;
   overflow: hidden;
+  backdrop-filter: blur(2px);
 }
 
 .panel-header {
@@ -950,8 +951,10 @@ body {
   margin: 0;
   background-color: #000000;
   overflow: hidden;
-  position: relative;
-  z-index: 10;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
   display: block;
 }
 
