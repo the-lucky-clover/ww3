@@ -316,6 +316,27 @@
   <audio id="nuclear-alert" src="/newsound.wav" preload="auto"></audio>
 
   <script>
+    // Initialize basic world map function
+    function initializeGame() {
+      const svg = document.getElementById('world-map-svg');
+      if (svg && !svg.hasChildNodes()) {
+        // Create a basic world map representation without external dependencies
+        svg.innerHTML = `
+          <defs>
+            <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+              <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#003300" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" opacity="0.3"/>
+          <text x="50%" y="50%" text-anchor="middle" fill="#00FF00" font-family="Share Tech Mono" font-size="24">WORLD MAP</text>
+          <text x="50%" y="55%" text-anchor="middle" fill="#00FF00" font-family="Share Tech Mono" font-size="14">Cold War: Global Brinkmanship</text>
+        `;
+      }
+      
+      // Initialize other game elements
+      initializeNewsTicker();
+    }
+    
     // Sound and basic initialization
     let alertVolume = 0.5;
     
@@ -358,12 +379,19 @@
             loadingScreen.style.opacity = 0;
             setTimeout(() => {
               loadingScreen.style.display = 'none';
+              
+              // Initialize the game and make the world map visible first
               initializeGame();
               startCRTEffect();
               
-              // Make the map visible by ensuring container is displayed properly
+              // Make the map visible in background
               document.querySelector('.map-container').style.display = 'block';
               document.querySelector('.map-container').style.opacity = '1';
+              document.querySelector('.map-container').style.zIndex = '1';
+              
+              // Show the main menu over the map
+              document.querySelector('.main-panel').style.display = 'block';
+              document.querySelector('.main-panel').style.zIndex = '2000';
             }, 1000);
           }, 1000);
         }
